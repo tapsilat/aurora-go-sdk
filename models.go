@@ -180,11 +180,42 @@ type AccountLogin struct {
 	SessionID      string `json:"session_id,omitempty"`
 }
 
-// AccountOpening holds account registration data.
+// AccountOpening holds account registration data; Aurora compares the tax certificate fields with the GİB registry fields,
+// and the trade registry details given in the application with the official trade registry (MERSİS/TTSG) fields;
+// it also reads the taxpayer's liability status in the GİB registry (TaxRegistryStatus: FAAL, TERK, GAYRİFAAL...)
+// and finds the applicant's authority in the trade registry's lists of signatories, and counts the independent findings
+// on the commercial substance checklist (ShellChecklistFindings: item codes, comma separated); it counts the days since
+// the company's latest transfer announcement in TTSG (TradeRegistryTransferOn) and the profile changes after it the
+// operations officer could not explain (TransferUnexplainedChanges: change codes, comma separated); and it looks the
+// settlement IBAN (SettlementIBAN) up on other merchants' account openings, told apart by tax number, leaving out the
+// companies with a registered relationship to the applicant (RelatedTaxNumbers: tax numbers, comma separated).
 type AccountOpening struct {
-	DocumentType               string `json:"document_type,omitempty"`
-	IdentityVerificationStatus string `json:"identity_verification_status,omitempty"`
-	RegistrationMethod         string `json:"registration_method,omitempty"`
+	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
+	DocumentType                    string `json:"document_type,omitempty"`
+	IdentityVerificationStatus      string `json:"identity_verification_status,omitempty"`
+	RegistrationMethod              string `json:"registration_method,omitempty"`
+	RelatedTaxNumbers               string `json:"related_tax_numbers,omitempty"`
+	SettlementIBAN                  string `json:"settlement_iban,omitempty"`
+	ShellChecklistFindings          string `json:"shell_checklist_findings,omitempty"`
+	TaxCertificateNumber            string `json:"tax_certificate_number,omitempty"`
+	TaxCertificateOffice            string `json:"tax_certificate_office,omitempty"`
+	TaxCertificateTitle             string `json:"tax_certificate_title,omitempty"`
+	TaxRegistryNumber               string `json:"tax_registry_number,omitempty"`
+	TaxRegistryOffice               string `json:"tax_registry_office,omitempty"`
+	TaxRegistryStatus               string `json:"tax_registry_status,omitempty"`
+	TaxRegistryTitle                string `json:"tax_registry_title,omitempty"`
+	TradeApplicationAddress         string `json:"trade_application_address,omitempty"`
+	TradeApplicationFoundedOn       string `json:"trade_application_founded_on,omitempty"`
+	TradeApplicationNumber          string `json:"trade_application_number,omitempty"`
+	TradeApplicationTitle           string `json:"trade_application_title,omitempty"`
+	TradeRegistryAddress            string `json:"trade_registry_address,omitempty"`
+	TradeRegistryFoundedOn          string `json:"trade_registry_founded_on,omitempty"`
+	TradeRegistryFullSignatories    string `json:"trade_registry_full_signatories,omitempty"`
+	TradeRegistryLimitedSignatories string `json:"trade_registry_limited_signatories,omitempty"`
+	TradeRegistryNumber             string `json:"trade_registry_number,omitempty"`
+	TradeRegistryTitle              string `json:"trade_registry_title,omitempty"`
+	TradeRegistryTransferOn         string `json:"trade_registry_transfer_on,omitempty"`
+	TransferUnexplainedChanges      string `json:"transfer_unexplained_changes,omitempty"`
 }
 
 // BNPL holds buy-now-pay-later transaction data.
