@@ -191,7 +191,16 @@ type AccountLogin struct {
 // companies with a registered relationship to the applicant (RelatedTaxNumbers: tax numbers, comma separated).
 // It compares the applicant's identity number, first names, last name and date of birth given in the application
 // (IdentityApplication*) with the official identity record (IdentityRegistry*: the identity card's chip, or the
-// population registry), each on its own.
+// population registry), each on its own. It compares the holder of the settlement account as the bank reports it
+// (SettlementHolderName, SettlementHolderNumber) with the merchant (SettlementMerchantTitle, and
+// SettlementMerchantTaxNumbers: the tax number, with the owner's TCKN for a sole proprietorship, comma separated),
+// and reads the account's verification status (SettlementAccountVerification: verified, pending, rejected or
+// unreviewed). It counts the days since the company was founded (TradeRegistryFoundedOn) and divides the turnover the
+// applicant declared (TurnoverDeclared) by the commercial capacity the operations officer verified for the same period
+// and currency (TurnoverCapacity: 0 when none could be verified); both are plain numbers, with "." for decimals.
+// It reads the result of screening the company, its shareholders and signatories against sanctions lists as it is
+// sent (SanctionsScreeningStatus: clear, potential_match for a possible match not yet ruled on, or confirmed_match for
+// a match the operations officer confirmed).
 type AccountOpening struct {
 	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
 	DocumentType                    string `json:"document_type,omitempty"`
@@ -206,7 +215,13 @@ type AccountOpening struct {
 	IdentityVerificationStatus      string `json:"identity_verification_status,omitempty"`
 	RegistrationMethod              string `json:"registration_method,omitempty"`
 	RelatedTaxNumbers               string `json:"related_tax_numbers,omitempty"`
+	SanctionsScreeningStatus        string `json:"sanctions_screening_status,omitempty"`
+	SettlementAccountVerification   string `json:"settlement_account_verification,omitempty"`
+	SettlementHolderName            string `json:"settlement_holder_name,omitempty"`
+	SettlementHolderNumber          string `json:"settlement_holder_number,omitempty"`
 	SettlementIBAN                  string `json:"settlement_iban,omitempty"`
+	SettlementMerchantTaxNumbers    string `json:"settlement_merchant_tax_numbers,omitempty"`
+	SettlementMerchantTitle         string `json:"settlement_merchant_title,omitempty"`
 	ShellChecklistFindings          string `json:"shell_checklist_findings,omitempty"`
 	TaxCertificateNumber            string `json:"tax_certificate_number,omitempty"`
 	TaxCertificateOffice            string `json:"tax_certificate_office,omitempty"`
@@ -227,6 +242,8 @@ type AccountOpening struct {
 	TradeRegistryTitle              string `json:"trade_registry_title,omitempty"`
 	TradeRegistryTransferOn         string `json:"trade_registry_transfer_on,omitempty"`
 	TransferUnexplainedChanges      string `json:"transfer_unexplained_changes,omitempty"`
+	TurnoverCapacity                string `json:"turnover_capacity,omitempty"`
+	TurnoverDeclared                string `json:"turnover_declared,omitempty"`
 }
 
 // BNPL holds buy-now-pay-later transaction data.
