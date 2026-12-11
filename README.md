@@ -231,7 +231,7 @@ The `Transaction` struct uses nested sub-structs to organize fields by category.
 | `Transfer` | `transfer` | `ExchangeRate`, `PaymentMethod`, `ReceiverAddress`, `ReceiverCountry`, `ReceiverIBAN`, `ReceiverIdentityPassport`, `ReceiverName`, `ReceiverSurname`, `ReceiverWalletID`, `Relationship`, `SenderAddress`, `SenderCountry`, `SenderIBAN`, `SenderIdentityPassport`, `SenderName`, `SenderSurname`, `SenderWalletID`, `SourceOfFunds`, `TargetCurrency`, `TransferPurpose`, `TransferType` |
 | `AccountChange` | `account_change` | `ChangeType`, `PreviousValueHash`, `TimeSinceLastChange`, `VerificationMethod` |
 | `AccountLogin` | `account_login` | `FailedAttempts`, `LoginMethod`, `LoginStatus`, `MFAMethod`, `MFAUsed`, `SessionID` |
-| `AccountOpening` | `account_opening` | `ApplicantIdentityNumber`, `DocumentType`, `IdentityApplicationBirthDate`, `IdentityApplicationFirstName`, `IdentityApplicationLastName`, `IdentityApplicationNumber`, `IdentityRegistryBirthDate`, `IdentityRegistryFirstName`, `IdentityRegistryLastName`, `IdentityRegistryNumber`, `IdentityVerificationStatus`, `RegistrationMethod`, `RelatedTaxNumbers`, `SettlementIBAN`, `ShellChecklistFindings`, `TaxCertificateNumber`, `TaxCertificateOffice`, `TaxCertificateTitle`, `TaxRegistryNumber`, `TaxRegistryOffice`, `TaxRegistryStatus`, `TaxRegistryTitle`, `TradeApplicationAddress`, `TradeApplicationFoundedOn`, `TradeApplicationNumber`, `TradeApplicationTitle`, `TradeRegistryAddress`, `TradeRegistryFoundedOn`, `TradeRegistryFullSignatories`, `TradeRegistryLimitedSignatories`, `TradeRegistryNumber`, `TradeRegistryTitle`, `TradeRegistryTransferOn`, `TransferUnexplainedChanges` |
+| `AccountOpening` | `account_opening` | `ApplicantIdentityNumber`, `DocumentType`, `IdentityApplicationBirthDate`, `IdentityApplicationFirstName`, `IdentityApplicationLastName`, `IdentityApplicationNumber`, `IdentityRegistryBirthDate`, `IdentityRegistryFirstName`, `IdentityRegistryLastName`, `IdentityRegistryNumber`, `IdentityVerificationStatus`, `RegistrationMethod`, `RelatedTaxNumbers`, `SanctionsScreeningStatus`, `SettlementAccountVerification`, `SettlementHolderName`, `SettlementHolderNumber`, `SettlementIBAN`, `SettlementMerchantTaxNumbers`, `SettlementMerchantTitle`, `ShellChecklistFindings`, `TaxCertificateNumber`, `TaxCertificateOffice`, `TaxCertificateTitle`, `TaxRegistryNumber`, `TaxRegistryOffice`, `TaxRegistryStatus`, `TaxRegistryTitle`, `TradeApplicationAddress`, `TradeApplicationFoundedOn`, `TradeApplicationNumber`, `TradeApplicationTitle`, `TradeRegistryAddress`, `TradeRegistryFoundedOn`, `TradeRegistryFullSignatories`, `TradeRegistryLimitedSignatories`, `TradeRegistryNumber`, `TradeRegistryTitle`, `TradeRegistryTransferOn`, `TransferUnexplainedChanges`, `TurnoverCapacity`, `TurnoverDeclared` |
 | `BNPL` | `bnpl` | `BNPLProvider`, `InstallmentCount`, `OutstandingBNPLAmount` |
 | `Crypto` | `crypto` | `CryptoAmount`, `CryptoCurrency`, `ExchangeName`, `IsSmartContract`, `WalletAddress` |
 | `Deposit` | `deposit` | `CheckNumber`, `DepositMethod`, `DepositSource`, `IsRemoteDeposit` |
@@ -425,6 +425,33 @@ default:
 ### Response
 
 `ReportID`, `TransactionID` (the transaction the report was recorded on; a later step of a lifecycle is moved to its first transaction), `Created`, `Changed`, `AmountClamped`, `Resolution` (how the transaction was found) and `Label`, the label Aurora settled on from all active reports (nil when none is left).
+
+## Blacklist
+
+Manage the values Aurora's blacklist rule nodes look a transaction's fields up in, such as the details of a merchant closed for fraud. An entry's `Type` is the field it is compared with, by its JSON key (`FieldPhone`, `"tax_registry_number"`, `"settlement_iban"`); a node looks up only the entries of its own field. The API key's role needs the blacklist permissions.
+
+```go
+err := client.Blacklist.Add(ctx, &aurora.BlacklistAddRequest{
+    Type:   aurora.FieldPhone,
+    Value:  "+905551112233",
+    Reason: "merchant closed for fraud",
+})
+if err != nil && !errors.Is(err, aurora.ErrBlacklistEntryExists) {
+    log.Fatal(err)
+}
+
+page, err := client.Blacklist.List(ctx, &aurora.BlacklistListRequest{Type: aurora.FieldPhone, Value: "5551112233"})
+if err != nil {
+    log.Fatal(err)
+}
+for _, entry := range page.Entries {
+    _ = client.Blacklist.Delete(ctx, entry.ID)
+}
+```
+
+- `Add` needs `Type`, `Value` and `Reason`. Aurora does not return the new entry; use `List` to find its ID. The same value under the same type returns `ErrBlacklistEntryExists`.
+- Values are compared case-insensitively as written. A node set to compare phone numbers in their standard form also matches `0555 111 22 33` with `+905551112233`; elsewhere, write a value the way the field is sent.
+- `List` filters by `Type` and by a `Value` the entry contains, newest first, `PerPage` entries a page (default 10).
 
 ## License
 

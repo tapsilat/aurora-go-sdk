@@ -19,6 +19,7 @@ const (
 	pathIntegrationIdentity = "/integration/identity"
 	pathIntegrationConnect  = "/integration/connection"
 	pathOutcomes            = "/outcomes"
+	pathBlacklist           = "/blacklist"
 )
 
 // Request headers.
