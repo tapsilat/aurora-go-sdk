@@ -189,9 +189,20 @@ type AccountLogin struct {
 // operations officer could not explain (TransferUnexplainedChanges: change codes, comma separated); and it looks the
 // settlement IBAN (SettlementIBAN) up on other merchants' account openings, told apart by tax number, leaving out the
 // companies with a registered relationship to the applicant (RelatedTaxNumbers: tax numbers, comma separated).
+// It compares the applicant's identity number, first names, last name and date of birth given in the application
+// (IdentityApplication*) with the official identity record (IdentityRegistry*: the identity card's chip, or the
+// population registry), each on its own.
 type AccountOpening struct {
 	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
 	DocumentType                    string `json:"document_type,omitempty"`
+	IdentityApplicationBirthDate    string `json:"identity_application_birth_date,omitempty"`
+	IdentityApplicationFirstName    string `json:"identity_application_first_name,omitempty"`
+	IdentityApplicationLastName     string `json:"identity_application_last_name,omitempty"`
+	IdentityApplicationNumber       string `json:"identity_application_number,omitempty"`
+	IdentityRegistryBirthDate       string `json:"identity_registry_birth_date,omitempty"`
+	IdentityRegistryFirstName       string `json:"identity_registry_first_name,omitempty"`
+	IdentityRegistryLastName        string `json:"identity_registry_last_name,omitempty"`
+	IdentityRegistryNumber          string `json:"identity_registry_number,omitempty"`
 	IdentityVerificationStatus      string `json:"identity_verification_status,omitempty"`
 	RegistrationMethod              string `json:"registration_method,omitempty"`
 	RelatedTaxNumbers               string `json:"related_tax_numbers,omitempty"`
