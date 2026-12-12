@@ -333,6 +333,7 @@ fmt.Printf("Message: %s\n", resp.Message)
 | `Message` | `message` | Outcome description. Required. |
 | `PaymentID` | `payment_id` | The `common.payment_id` of the processed transaction. Required. |
 | `Status` | `status` | `aurora.CallbackStatusSuccess` (`success`) or `aurora.CallbackStatusFailed` (`failed`). Required. |
+| `ThreeDSecureStatus` | `three_d_secure_status` | Result of the payment's 3D Secure verification: `aurora.CallbackStatusSuccess` or `aurora.CallbackStatusFailed`. Optional; a failed verification needs `Status` failed. Aurora stores it on the transaction's card for rules that count failed verifications. |
 
 ### Response
 

@@ -46,6 +46,14 @@ func TestCallbackTransactionValidation(t *testing.T) {
 		{"unknown status", func(r *CallbackTransactionRequest) *CallbackTransactionRequest { r.Status = "ok"; return r }, "status"},
 		{"status is case-sensitive", func(r *CallbackTransactionRequest) *CallbackTransactionRequest { r.Status = "SUCCESS"; return r }, "status"},
 		{"empty message", func(r *CallbackTransactionRequest) *CallbackTransactionRequest { r.Message = ""; return r }, "message"},
+		{"unknown 3D Secure status", func(r *CallbackTransactionRequest) *CallbackTransactionRequest {
+			r.ThreeDSecureStatus = "attempted"
+			return r
+		}, "three_d_secure_status"},
+		{"failed 3D Secure with a successful payment", func(r *CallbackTransactionRequest) *CallbackTransactionRequest {
+			r.Status, r.ThreeDSecureStatus = CallbackStatusSuccess, CallbackStatusFailed
+			return r
+		}, "three_d_secure_status"},
 	}
 
 	client, _, calls := newTestServer(t, http.StatusOK, `{"message": "Callback received"}`)
@@ -69,6 +77,9 @@ func TestCallbackTransactionValidation(t *testing.T) {
 	for _, req := range []*CallbackTransactionRequest{
 		{PaymentID: "pay-1", Status: CallbackStatusSuccess, Message: "  "},
 		{PaymentID: "pay-1", Status: CallbackStatusSuccess, Message: "paid"},
+		{PaymentID: "pay-1", Status: CallbackStatusSuccess, Message: "paid", ThreeDSecureStatus: CallbackStatusSuccess},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "declined", ThreeDSecureStatus: CallbackStatusSuccess},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "3D Secure failed", ThreeDSecureStatus: CallbackStatusFailed},
 	} {
 		if _, err := client.Callback.Transaction(context.Background(), req); err != nil {
 			t.Errorf("request %+v rejected: %v", req, err)

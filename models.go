@@ -396,6 +396,13 @@ type CallbackTransactionRequest struct {
 	PaymentID string `json:"payment_id"`
 	// Status is CallbackStatusSuccess or CallbackStatusFailed.
 	Status string `json:"status"`
+	// ThreeDSecureStatus is the result of the payment's 3D Secure
+	// verification, CallbackStatusSuccess or CallbackStatusFailed. Optional:
+	// leave it empty when the payment had no 3D Secure step or its result is
+	// unknown. A failed verification fails the payment, so it is accepted only
+	// with Status CallbackStatusFailed. Aurora stores it on the transaction's
+	// card as three_d_secure_status, where rules count failed verifications.
+	ThreeDSecureStatus string `json:"three_d_secure_status,omitempty"`
 }
 
 // CallbackTransactionResponse is the acknowledgement Aurora returns for a
