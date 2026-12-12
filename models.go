@@ -200,9 +200,12 @@ type AccountLogin struct {
 // and currency (TurnoverCapacity: 0 when none could be verified); both are plain numbers, with "." for decimals.
 // It reads the result of screening the company, its shareholders and signatories against sanctions lists as it is
 // sent (SanctionsScreeningStatus: clear, potential_match for a possible match not yet ruled on, or confirmed_match for
-// a match the operations officer confirmed).
+// a match the operations officer confirmed), and the operations officer's review of the website, its domain and its
+// payment page redirects for illegal betting (BettingSiteReview: clear, suspected for a keyword or redirect suspicion
+// not yet confirmed, or confirmed for a finding the operations officer confirmed).
 type AccountOpening struct {
 	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
+	BettingSiteReview               string `json:"betting_site_review,omitempty"`
 	DocumentType                    string `json:"document_type,omitempty"`
 	IdentityApplicationBirthDate    string `json:"identity_application_birth_date,omitempty"`
 	IdentityApplicationFirstName    string `json:"identity_application_first_name,omitempty"`
