@@ -54,6 +54,14 @@ func TestCallbackTransactionValidation(t *testing.T) {
 			r.Status, r.ThreeDSecureStatus = CallbackStatusSuccess, CallbackStatusFailed
 			return r
 		}, "three_d_secure_status"},
+		{"unknown decline reason", func(r *CallbackTransactionRequest) *CallbackTransactionRequest {
+			r.DeclineReason = "54"
+			return r
+		}, "decline_reason"},
+		{"decline reason with a successful payment", func(r *CallbackTransactionRequest) *CallbackTransactionRequest {
+			r.Status, r.DeclineReason = CallbackStatusSuccess, DeclineReasonExpiredCard
+			return r
+		}, "decline_reason"},
 	}
 
 	client, _, calls := newTestServer(t, http.StatusOK, `{"message": "Callback received"}`)
@@ -80,6 +88,10 @@ func TestCallbackTransactionValidation(t *testing.T) {
 		{PaymentID: "pay-1", Status: CallbackStatusSuccess, Message: "paid", ThreeDSecureStatus: CallbackStatusSuccess},
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "declined", ThreeDSecureStatus: CallbackStatusSuccess},
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "3D Secure failed", ThreeDSecureStatus: CallbackStatusFailed},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "expired", DeclineReason: DeclineReasonExpiredCard},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "no funds", DeclineReason: DeclineReasonInsufficientFunds},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "stolen", DeclineReason: DeclineReasonSecurityDecline},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "declined", DeclineReason: DeclineReasonOther},
 	} {
 		if _, err := client.Callback.Transaction(context.Background(), req); err != nil {
 			t.Errorf("request %+v rejected: %v", req, err)

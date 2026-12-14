@@ -72,5 +72,13 @@ func (req *CallbackTransactionRequest) validate() error {
 	if req.ThreeDSecureStatus == CallbackStatusFailed && req.Status != CallbackStatusFailed {
 		return &ValidationError{Field: "three_d_secure_status", Message: "a failed three_d_secure_status needs status failed"}
 	}
+	switch req.DeclineReason {
+	case "", DeclineReasonExpiredCard, DeclineReasonInsufficientFunds, DeclineReasonSecurityDecline, DeclineReasonOther:
+	default:
+		return &ValidationError{Field: "decline_reason", Message: "decline_reason must be expired_card, insufficient_funds, security_decline or other"}
+	}
+	if req.DeclineReason != "" && req.Status != CallbackStatusFailed {
+		return &ValidationError{Field: "decline_reason", Message: "a decline_reason needs status failed"}
+	}
 	return nil
 }

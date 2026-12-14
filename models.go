@@ -403,6 +403,13 @@ type CallbackTransactionRequest struct {
 	// with Status CallbackStatusFailed. Aurora stores it on the transaction's
 	// card as three_d_secure_status, where rules count failed verifications.
 	ThreeDSecureStatus string `json:"three_d_secure_status,omitempty"`
+	// DeclineReason is why the payment was declined: DeclineReasonExpiredCard,
+	// DeclineReasonInsufficientFunds, DeclineReasonSecurityDecline (security,
+	// suspected fraud, lost or stolen card) or DeclineReasonOther. Optional,
+	// and accepted only with Status CallbackStatusFailed. Aurora stores it on
+	// the transaction's card as decline_reason, where rules count declines by
+	// reason.
+	DeclineReason string `json:"decline_reason,omitempty"`
 }
 
 // CallbackTransactionResponse is the acknowledgement Aurora returns for a
