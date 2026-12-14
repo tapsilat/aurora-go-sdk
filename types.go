@@ -62,6 +62,14 @@ const (
 	CallbackStatusFailed  = "failed"
 )
 
+// Values for CallbackTransactionRequest.DeclineReason.
+const (
+	DeclineReasonExpiredCard       = "expired_card"
+	DeclineReasonInsufficientFunds = "insufficient_funds"
+	DeclineReasonSecurityDecline   = "security_decline"
+	DeclineReasonOther             = "other"
+)
+
 // Transaction field names, for IntegrationSample.FixedFields and
 // AbsentField.Field. Any transaction field name Aurora knows is accepted;
 // these are the usual ones.
