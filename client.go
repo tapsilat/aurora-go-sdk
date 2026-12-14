@@ -21,6 +21,8 @@ type Client struct {
 	// options have run, so the order of options does not matter.
 	timeout time.Duration
 
+	// Blacklist manages the values blacklist rule nodes look fields up in.
+	Blacklist *BlacklistService
 	// Callback reports payment outcomes.
 	Callback *CallbackService
 	// Integration tells Aurora what the integration sends.
@@ -58,6 +60,7 @@ func NewClient(apiKey string, opts ...Option) *Client {
 		c.httpClient = &copied
 	}
 
+	c.Blacklist = &BlacklistService{client: c}
 	c.Callback = &CallbackService{client: c}
 	c.Integration = &IntegrationService{client: c}
 	c.Outcomes = &OutcomeService{client: c}

@@ -66,5 +66,11 @@ func (req *CallbackTransactionRequest) validate() error {
 	if req.Message == "" {
 		return &ValidationError{Field: "message", Message: "message is required"}
 	}
+	if req.ThreeDSecureStatus != "" && req.ThreeDSecureStatus != CallbackStatusSuccess && req.ThreeDSecureStatus != CallbackStatusFailed {
+		return &ValidationError{Field: "three_d_secure_status", Message: "three_d_secure_status must be success or failed"}
+	}
+	if req.ThreeDSecureStatus == CallbackStatusFailed && req.Status != CallbackStatusFailed {
+		return &ValidationError{Field: "three_d_secure_status", Message: "a failed three_d_secure_status needs status failed"}
+	}
 	return nil
 }
