@@ -162,12 +162,17 @@ type Transfer struct {
 	TransferType             string `json:"transfer_type,omitempty"`
 }
 
-// AccountChange holds account modification event data.
+// AccountChange holds account modification event data. For merchant monitoring, ChangeType is sanctions_screening
+// (SanctionsScreeningStatus: clear, potential_match, confirmed_match), prohibited_product_review
+// (ProhibitedProductReview: clear, suspected, confirmed) or complaint (merchant in Common.MerchantID, customer in
+// Common.UserID).
 type AccountChange struct {
-	ChangeType          string `json:"change_type,omitempty"`
-	PreviousValueHash   string `json:"previous_value_hash,omitempty"`
-	TimeSinceLastChange string `json:"time_since_last_change,omitempty"`
-	VerificationMethod  string `json:"verification_method,omitempty"`
+	ChangeType               string `json:"change_type,omitempty"`
+	PreviousValueHash        string `json:"previous_value_hash,omitempty"`
+	ProhibitedProductReview  string `json:"prohibited_product_review,omitempty"`
+	SanctionsScreeningStatus string `json:"sanctions_screening_status,omitempty"`
+	TimeSinceLastChange      string `json:"time_since_last_change,omitempty"`
+	VerificationMethod       string `json:"verification_method,omitempty"`
 }
 
 // AccountLogin holds login event data.
