@@ -103,6 +103,7 @@ type Common struct {
 	Longitude          string  `json:"longitude,omitempty"`
 	MerchantID         string  `json:"merchant_id,omitempty"`
 	MerchantName       string  `json:"merchant_name,omitempty"`
+	MerchantServerIP   string  `json:"merchant_server_ip,omitempty"` // IP the merchant's server called the payment API from; empty for a hosted payment page
 	PaymentID          string  `json:"payment_id,omitempty"`
 	Phone              string  `json:"phone,omitempty"`
 	ReferenceID        string  `json:"reference_id,omitempty"`
@@ -165,9 +166,14 @@ type Transfer struct {
 // AccountChange holds account modification event data. For merchant monitoring, ChangeType is sanctions_screening
 // (SanctionsScreeningStatus: clear, potential_match, confirmed_match), prohibited_product_review
 // (ProhibitedProductReview: clear, suspected, confirmed) or complaint (merchant in Common.MerchantID, customer in
-// Common.UserID).
+// Common.UserID, ComplaintCategory: non_delivery for an order past its promised delivery date, other). For
+// merchant_profile_update, send the merchant's current details in AccountOpening, Common.Email and Common.Phone to
+// be matched against the blacklist. For a critical merchant panel change (panel_settlement_iban, panel_api_key,
+// panel_webhook, panel_email, panel_phone, panel_password), send the panel user in Common.UserID with Common.DeviceID
+// and Common.LocationCountry, and send each panel login the same way as an AccountLogin.
 type AccountChange struct {
 	ChangeType               string `json:"change_type,omitempty"`
+	ComplaintCategory        string `json:"complaint_category,omitempty"`
 	PreviousValueHash        string `json:"previous_value_hash,omitempty"`
 	ProhibitedProductReview  string `json:"prohibited_product_review,omitempty"`
 	SanctionsScreeningStatus string `json:"sanctions_screening_status,omitempty"`

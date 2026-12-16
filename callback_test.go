@@ -91,6 +91,8 @@ func TestCallbackTransactionValidation(t *testing.T) {
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "expired", DeclineReason: DeclineReasonExpiredCard},
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "no funds", DeclineReason: DeclineReasonInsufficientFunds},
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "stolen", DeclineReason: DeclineReasonSecurityDecline},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "wrong PIN", DeclineReason: DeclineReasonIncorrectPIN},
+		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "wrong OTP", DeclineReason: DeclineReasonIncorrectOTP},
 		{PaymentID: "pay-1", Status: CallbackStatusFailed, Message: "declined", DeclineReason: DeclineReasonOther},
 	} {
 		if _, err := client.Callback.Transaction(context.Background(), req); err != nil {

@@ -67,6 +67,8 @@ const (
 	DeclineReasonExpiredCard       = "expired_card"
 	DeclineReasonInsufficientFunds = "insufficient_funds"
 	DeclineReasonSecurityDecline   = "security_decline"
+	DeclineReasonIncorrectPIN      = "incorrect_pin"
+	DeclineReasonIncorrectOTP      = "incorrect_otp"
 	DeclineReasonOther             = "other"
 )
 
@@ -97,6 +99,7 @@ const (
 	FieldPhone                   = "phone"
 	FieldIdentityNumber          = "identity_number"
 	FieldIPAddress               = "ip_address"
+	FieldMerchantServerIP        = "merchant_server_ip"
 	FieldBrowserAgent            = "browser_agent"
 	FieldDeviceID                = "device_id"
 	FieldBillingName             = "billing_name"
