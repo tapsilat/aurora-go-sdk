@@ -104,6 +104,7 @@ type Common struct {
 	MerchantID         string  `json:"merchant_id,omitempty"`
 	MerchantName       string  `json:"merchant_name,omitempty"`
 	MerchantServerIP   string  `json:"merchant_server_ip,omitempty"` // IP the merchant's server called the payment API from; empty for a hosted payment page
+	OrderPaymentType   string  `json:"order_payment_type,omitempty"` // full when the payment collects the whole order, partial for one of its allowed part or term payments
 	PaymentID          string  `json:"payment_id,omitempty"`
 	Phone              string  `json:"phone,omitempty"`
 	ReferenceID        string  `json:"reference_id,omitempty"`
@@ -120,16 +121,17 @@ type ShippingAddress struct {
 	ZipCode string `json:"zip_code,omitempty"`
 }
 
-// Card holds payment card details.
+// Card holds payment card details. ThreeDSecureMode is whether the payment goes through 3D Secure: 3d or non_3d.
 type Card struct {
-	BinNumber string `json:"bin_number,omitempty"`
-	Holder    string `json:"holder,omitempty"`
-	Issuer    string `json:"issuer,omitempty"`
-	LastFour  string `json:"last_four,omitempty"`
-	MCC       string `json:"mcc,omitempty"`
-	Network   string `json:"network,omitempty"`
-	Token     string `json:"token,omitempty"`
-	Type      string `json:"type,omitempty"`
+	BinNumber        string `json:"bin_number,omitempty"`
+	Holder           string `json:"holder,omitempty"`
+	Issuer           string `json:"issuer,omitempty"`
+	LastFour         string `json:"last_four,omitempty"`
+	MCC              string `json:"mcc,omitempty"`
+	Network          string `json:"network,omitempty"`
+	ThreeDSecureMode string `json:"three_d_secure_mode,omitempty"`
+	Token            string `json:"token,omitempty"`
+	Type             string `json:"type,omitempty"`
 }
 
 // Transfer holds international money transfer fields.
@@ -200,6 +202,8 @@ type AccountLogin struct {
 // operations officer could not explain (TransferUnexplainedChanges: change codes, comma separated); and it looks the
 // settlement IBAN (SettlementIBAN) up on other merchants' account openings, told apart by tax number, leaving out the
 // companies with a registered relationship to the applicant (RelatedTaxNumbers: tax numbers, comma separated).
+// It counts the merchants that gave the same business address (BusinessAddress: the address line, then the district
+// and province, as in "Caferağa Mah. Moda Cad. No:12 D:3, Kadıköy/İstanbul"), told apart and left out the same way.
 // It compares the applicant's identity number, first names, last name and date of birth given in the application
 // (IdentityApplication*) with the official identity record (IdentityRegistry*: the identity card's chip, or the
 // population registry), each on its own. It compares the holder of the settlement account as the bank reports it
@@ -211,13 +215,42 @@ type AccountLogin struct {
 // and currency (TurnoverCapacity: 0 when none could be verified); both are plain numbers, with "." for decimals.
 // It reads the result of screening the company, its shareholders and signatories against sanctions lists as it is
 // sent (SanctionsScreeningStatus: clear, potential_match for a possible match not yet ruled on, or confirmed_match for
-// a match the operations officer confirmed), and the operations officer's review of the website, its domain and its
-// payment page redirects for illegal betting (BettingSiteReview: clear, suspected for a keyword or redirect suspicion
-// not yet confirmed, or confirmed for a finding the operations officer confirmed).
+// a match the operations officer confirmed), the result of screening them for adverse media as it is sent
+// (AdverseMediaScreeningStatus: the same values; confirmed_match for a news item the operations officer confirmed is
+// about the subject and comes from a reliable source), and the operations officer's review of the website, its domain
+// and its payment page redirects for illegal betting (BettingSiteReview: clear, suspected for a keyword or redirect suspicion
+// not yet confirmed, or confirmed for a finding the operations officer confirmed), and the operations officer's research
+// of the merchant's sector history in sector intelligence sources (SectorHistoryReview: clear, risky for a risky
+// history without a confirmed negative record, or confirmed for a negative record the operations officer confirmed).
+// It reads the result of proving control of the application's domains with a merchant-specific code, a DNS TXT record
+// or a file on the website, as it is sent (DomainVerificationStatus: the worst of them: verified, pending for a code
+// issued but not yet proven, or failed), and the operations officer's review of the website's title, logo, contact
+// details and brand likeness (SiteImpersonationReview: clear, suspected for a likeness not yet confirmed, or confirmed
+// for impersonation of another brand or merchant the operations officer confirmed), and the operations officer's
+// comparison of the declared business activity and MCC with the merchant's actual products and services
+// (BusinessActivityReview: clear, suspected for a mismatch not yet confirmed, or confirmed for a significant mismatch
+// the operations officer confirmed), and the operations officer's review of the website's product catalogue against
+// the prohibited product list (ProductCatalogReview: clear, permit_requested for a product that needs a permit whose
+// document is requested but not yet received, or confirmed for a prohibited product or an activity without its permit
+// the operations officer confirmed), and the operations officer's review of the business model, contracts and site or
+// premises for the POS being used to collect on behalf of unauthorised third parties (ThirdPartyCollectionReview:
+// clear, authorized_intermediary for collecting for others under an authorised intermediary model, or confirmed for
+// collecting for unauthorised third parties the operations officer confirmed), and the operations officer's review of
+// the goods or services sold and the economic purpose of the payments (CardCashOutReview: clear, suspected for a
+// suspicion not yet confirmed, or confirmed for giving cash against credit cards without a real sale the operations
+// officer confirmed). It counts the deficiencies on the
+// website and commercial infrastructure checklist
+// (WebsiteChecklistFindings: codes of the deficient items, from the sender's own checks of the SSL certificate,
+// domain age and site access and the operations officer's review, comma separated).
 type AccountOpening struct {
+	AdverseMediaScreeningStatus     string `json:"adverse_media_screening_status,omitempty"`
 	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
 	BettingSiteReview               string `json:"betting_site_review,omitempty"`
+	BusinessActivityReview          string `json:"business_activity_review,omitempty"`
+	BusinessAddress                 string `json:"business_address,omitempty"`
+	CardCashOutReview               string `json:"card_cash_out_review,omitempty"`
 	DocumentType                    string `json:"document_type,omitempty"`
+	DomainVerificationStatus        string `json:"domain_verification_status,omitempty"`
 	IdentityApplicationBirthDate    string `json:"identity_application_birth_date,omitempty"`
 	IdentityApplicationFirstName    string `json:"identity_application_first_name,omitempty"`
 	IdentityApplicationLastName     string `json:"identity_application_last_name,omitempty"`
@@ -227,9 +260,11 @@ type AccountOpening struct {
 	IdentityRegistryLastName        string `json:"identity_registry_last_name,omitempty"`
 	IdentityRegistryNumber          string `json:"identity_registry_number,omitempty"`
 	IdentityVerificationStatus      string `json:"identity_verification_status,omitempty"`
+	ProductCatalogReview            string `json:"product_catalog_review,omitempty"`
 	RegistrationMethod              string `json:"registration_method,omitempty"`
 	RelatedTaxNumbers               string `json:"related_tax_numbers,omitempty"`
 	SanctionsScreeningStatus        string `json:"sanctions_screening_status,omitempty"`
+	SectorHistoryReview             string `json:"sector_history_review,omitempty"`
 	SettlementAccountVerification   string `json:"settlement_account_verification,omitempty"`
 	SettlementHolderName            string `json:"settlement_holder_name,omitempty"`
 	SettlementHolderNumber          string `json:"settlement_holder_number,omitempty"`
@@ -237,6 +272,7 @@ type AccountOpening struct {
 	SettlementMerchantTaxNumbers    string `json:"settlement_merchant_tax_numbers,omitempty"`
 	SettlementMerchantTitle         string `json:"settlement_merchant_title,omitempty"`
 	ShellChecklistFindings          string `json:"shell_checklist_findings,omitempty"`
+	SiteImpersonationReview         string `json:"site_impersonation_review,omitempty"`
 	TaxCertificateNumber            string `json:"tax_certificate_number,omitempty"`
 	TaxCertificateOffice            string `json:"tax_certificate_office,omitempty"`
 	TaxCertificateTitle             string `json:"tax_certificate_title,omitempty"`
@@ -244,6 +280,7 @@ type AccountOpening struct {
 	TaxRegistryOffice               string `json:"tax_registry_office,omitempty"`
 	TaxRegistryStatus               string `json:"tax_registry_status,omitempty"`
 	TaxRegistryTitle                string `json:"tax_registry_title,omitempty"`
+	ThirdPartyCollectionReview      string `json:"third_party_collection_review,omitempty"`
 	TradeApplicationAddress         string `json:"trade_application_address,omitempty"`
 	TradeApplicationFoundedOn       string `json:"trade_application_founded_on,omitempty"`
 	TradeApplicationNumber          string `json:"trade_application_number,omitempty"`
@@ -258,6 +295,7 @@ type AccountOpening struct {
 	TransferUnexplainedChanges      string `json:"transfer_unexplained_changes,omitempty"`
 	TurnoverCapacity                string `json:"turnover_capacity,omitempty"`
 	TurnoverDeclared                string `json:"turnover_declared,omitempty"`
+	WebsiteChecklistFindings        string `json:"website_checklist_findings,omitempty"`
 }
 
 // BNPL holds buy-now-pay-later transaction data.
@@ -415,11 +453,12 @@ type CallbackTransactionRequest struct {
 	// card as three_d_secure_status, where rules count failed verifications.
 	ThreeDSecureStatus string `json:"three_d_secure_status,omitempty"`
 	// DeclineReason is why the payment was declined: DeclineReasonExpiredCard,
-	// DeclineReasonInsufficientFunds, DeclineReasonSecurityDecline (security,
-	// suspected fraud, lost or stolen card) or DeclineReasonOther. Optional,
-	// and accepted only with Status CallbackStatusFailed. Aurora stores it on
-	// the transaction's card as decline_reason, where rules count declines by
-	// reason.
+	// DeclineReasonInsufficientFunds, DeclineReasonSecurityDecline (security
+	// or suspected fraud), DeclineReasonLostStolenCard,
+	// DeclineReasonIncorrectPIN, DeclineReasonIncorrectOTP or
+	// DeclineReasonOther. Optional, and accepted only with Status
+	// CallbackStatusFailed. Aurora stores it on the transaction's card as
+	// decline_reason, where rules count declines by reason.
 	DeclineReason string `json:"decline_reason,omitempty"`
 }
 

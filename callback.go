@@ -74,9 +74,9 @@ func (req *CallbackTransactionRequest) validate() error {
 	}
 	switch req.DeclineReason {
 	case "", DeclineReasonExpiredCard, DeclineReasonInsufficientFunds, DeclineReasonSecurityDecline,
-		DeclineReasonIncorrectPIN, DeclineReasonIncorrectOTP, DeclineReasonOther:
+		DeclineReasonLostStolenCard, DeclineReasonIncorrectPIN, DeclineReasonIncorrectOTP, DeclineReasonOther:
 	default:
-		return &ValidationError{Field: "decline_reason", Message: "decline_reason must be expired_card, insufficient_funds, security_decline, incorrect_pin, incorrect_otp or other"}
+		return &ValidationError{Field: "decline_reason", Message: "decline_reason must be expired_card, insufficient_funds, security_decline, lost_stolen_card, incorrect_pin, incorrect_otp or other"}
 	}
 	if req.DeclineReason != "" && req.Status != CallbackStatusFailed {
 		return &ValidationError{Field: "decline_reason", Message: "a decline_reason needs status failed"}
