@@ -67,6 +67,7 @@ const (
 	DeclineReasonExpiredCard       = "expired_card"
 	DeclineReasonInsufficientFunds = "insufficient_funds"
 	DeclineReasonSecurityDecline   = "security_decline"
+	DeclineReasonLostStolenCard    = "lost_stolen_card"
 	DeclineReasonIncorrectPIN      = "incorrect_pin"
 	DeclineReasonIncorrectOTP      = "incorrect_otp"
 	DeclineReasonOther             = "other"
