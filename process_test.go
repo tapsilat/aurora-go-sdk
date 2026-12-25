@@ -21,8 +21,7 @@ func TestProcessExecuteSendsRequestAndDecodesResponse(t *testing.T) {
 		"score": 40,
 		"execution_time": 1500000,
 		"warnings": [{"code": "card_holder_name_mismatch", "message": "name differs"}],
-		"traces": [{"node_id": "n1", "node_type": "condition", "title": "Amount", "result": "true", "score_added": 40, "matched": true, "duration": 1000}],
-		"shadow_results": [{"rule_id": "r2", "rule_name": "Shadow", "rejected": true, "score": 90}]
+		"traces": [{"node_id": "n1", "node_type": "condition", "title": "Amount", "result": "true", "score_added": 40, "matched": true, "duration": 1000}]
 	}`)
 
 	resp, err := client.Process.Execute(context.Background(), &ProcessRequest{
@@ -59,16 +58,14 @@ func TestProcessExecuteSendsRequestAndDecodesResponse(t *testing.T) {
 		t.Errorf("warnings = %+v", resp.Warnings)
 	}
 
-	// Traces and shadow results carry raw field values (emails, IBANs).
+	// Traces carry raw field values (emails, IBANs).
 	// Callers log and persist the response, so the SDK must keep dropping them.
 	encoded, err := json.Marshal(resp)
 	if err != nil {
 		t.Fatalf("marshal response: %v", err)
 	}
-	for _, key := range []string{`"traces"`, `"shadow_results"`} {
-		if strings.Contains(string(encoded), key) {
-			t.Errorf("response should not carry %s: %s", key, encoded)
-		}
+	if strings.Contains(string(encoded), `"traces"`) {
+		t.Errorf("response should not carry traces: %s", encoded)
 	}
 }
 

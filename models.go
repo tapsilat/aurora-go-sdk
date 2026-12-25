@@ -75,6 +75,8 @@ type Transaction struct {
 
 // Common holds core transaction and user identification fields.
 type Common struct {
+	AllowedCurrencies  string  `json:"allowed_currencies,omitempty"` // currencies the merchant may take payments in, separated by commas and written as in Currency
+	AllowedServerIPs   string  `json:"allowed_server_ips,omitempty"` // IPs and CIDR ranges the merchant may call the payment API from, separated by commas, compared with MerchantServerIP; left out when the merchant has no such list
 	Amount             float64 `json:"amount,omitempty"`
 	Balance            float64 `json:"balance,omitempty"`
 	BrowserAgent       string  `json:"browser_agent,omitempty"`
@@ -108,6 +110,8 @@ type Common struct {
 	PaymentID          string  `json:"payment_id,omitempty"`
 	Phone              string  `json:"phone,omitempty"`
 	ReferenceID        string  `json:"reference_id,omitempty"`
+	ReturnURL          string  `json:"return_url,omitempty"`    // http or https address of the merchant's site the customer returns to after the payment, without its query; never the address of the payment page itself
+	SourceDomain       string  `json:"source_domain,omitempty"` // domain of the site the payment was started on; left out when not known
 	UserID             string  `json:"user_id,omitempty"`
 
 	ShippingAddress *ShippingAddress `json:"shipping_address,omitempty"`
@@ -122,16 +126,41 @@ type ShippingAddress struct {
 }
 
 // Card holds payment card details. ThreeDSecureMode is whether the payment goes through 3D Secure: 3d or non_3d.
+// ThreeDSecureAmount, ThreeDSecureReferenceID and ThreeDSecureTransactionID are the amount, the order and the
+// identifier of a completed 3D Secure verification. Send them only on a separate check made after the verification
+// and before the collection. The check needs its own PaymentID, the same on every retry, because the payment outcome
+// callback fails when two transactions share one. Name its rule in ProcessRequest.RuleID, or the other rules evaluate
+// the payment again, and leave out Token and the merchant, user, IP, e-mail, phone and device fields, or counters
+// count the payment twice. Never send the verification's cryptogram (CAVV).
+// InstallmentCount is 1 for a payment in full; leave it empty only when it is not known, because rules that compare
+// installment shares skip such payments.
+// NonThreeDPermission is whether the merchant may take payments without 3D Secure: PermissionAllowed or
+// PermissionNotAllowed.
+// AuthorizationStatus, AuthorizationRemainingAmount, AdditionalAuthorization and MultipleCapture describe the
+// pre-authorization a payment captures. Send them only on a request made for the capture, before the bank is asked,
+// with the captured amount in Common.Amount. It needs its own PaymentID, the same on every retry. Leave out Token,
+// OrderPaymentType and the merchant, user, IP, e-mail, phone and device fields, and do not report its outcome as
+// success, or counters count the sale twice.
 type Card struct {
-	BinNumber        string `json:"bin_number,omitempty"`
-	Holder           string `json:"holder,omitempty"`
-	Issuer           string `json:"issuer,omitempty"`
-	LastFour         string `json:"last_four,omitempty"`
-	MCC              string `json:"mcc,omitempty"`
-	Network          string `json:"network,omitempty"`
-	ThreeDSecureMode string `json:"three_d_secure_mode,omitempty"`
-	Token            string `json:"token,omitempty"`
-	Type             string `json:"type,omitempty"`
+	AdditionalAuthorization      string `json:"additional_authorization,omitempty"`       // whether more than the remaining amount may be captured: PermissionAllowed or PermissionNotAllowed; empty means not allowed
+	AllowedInstallmentCounts     string `json:"allowed_installment_counts,omitempty"`     // counts the merchant may offer for this payment, separated by commas, with 1 when it may be paid in full
+	AuthorizationRemainingAmount string `json:"authorization_remaining_amount,omitempty"` // amount not captured yet, a decimal number in Common.Currency
+	AuthorizationStatus          string `json:"authorization_status,omitempty"`           // one of the AuthorizationStatus values
+	BinNumber                    string `json:"bin_number,omitempty"`
+	Holder                       string `json:"holder,omitempty"`
+	InstallmentCount             string `json:"installment_count,omitempty"`
+	Issuer                       string `json:"issuer,omitempty"`
+	LastFour                     string `json:"last_four,omitempty"`
+	MCC                          string `json:"mcc,omitempty"`
+	MultipleCapture              string `json:"multiple_capture,omitempty"` // whether it may be captured more than once: PermissionAllowed or PermissionNotAllowed; empty means not allowed
+	Network                      string `json:"network,omitempty"`
+	NonThreeDPermission          string `json:"non_three_d_permission,omitempty"`
+	ThreeDSecureAmount           string `json:"three_d_secure_amount,omitempty"`
+	ThreeDSecureMode             string `json:"three_d_secure_mode,omitempty"`
+	ThreeDSecureReferenceID      string `json:"three_d_secure_reference_id,omitempty"`
+	ThreeDSecureTransactionID    string `json:"three_d_secure_transaction_id,omitempty"`
+	Token                        string `json:"token,omitempty"`
+	Type                         string `json:"type,omitempty"`
 }
 
 // Transfer holds international money transfer fields.
@@ -169,18 +198,51 @@ type Transfer struct {
 // (SanctionsScreeningStatus: clear, potential_match, confirmed_match), prohibited_product_review
 // (ProhibitedProductReview: clear, suspected, confirmed) or complaint (merchant in Common.MerchantID, customer in
 // Common.UserID, ComplaintCategory: non_delivery for an order past its promised delivery date, other). For
-// merchant_profile_update, send the merchant's current details in AccountOpening, Common.Email and Common.Phone to
-// be matched against the blacklist. For a critical merchant panel change (panel_settlement_iban, panel_api_key,
-// panel_webhook, panel_email, panel_phone, panel_password), send the panel user in Common.UserID with Common.DeviceID
-// and Common.LocationCountry, and send each panel login the same way as an AccountLogin.
+// merchant_profile_update, send the merchant's current details in AccountOpening, Common.Email and Common.Phone to be
+// matched against the blacklist. For a critical merchant panel change (panel_settlement_iban, panel_api_key,
+// panel_webhook, panel_email, panel_phone, panel_address, panel_password, panel_signatory), send the panel user in
+// Common.UserID with Common.DeviceID, Common.IPAddress and Common.LocationCountry, and send each panel login the same
+// way as an AccountLogin. For a change in the merchant's shareholders, signatories or address found in the trade
+// registry, send registry_ownership, registry_signatory or registry_address. Send document_expired once for each
+// merchant document found past its expiry date, mcc when the merchant's registered category code changes, and
+// activity_change_review (ActivityChangeReview: clear, suspected, confirmed) for the review of a change in the products
+// or services the merchant sells. For the operations officer's reviews of the merchant's sub-merchants, of a website
+// that shows different content, and of a change in its domain's registration, send sub_merchant_review
+// (SubMerchantReview), site_content_review (SiteContentReview) or domain_ownership_review (DomainOwnershipReview), each
+// clear, suspected or confirmed. Send contact_attempt (ContactAttemptResult: reached, failed) for every attempt to
+// reach the merchant, insolvency_review (InsolvencyReview: clear, suspected, confirmed) for the review of a bankruptcy
+// or concordat announcement about it, and early_settlement_request once for each request for an early settlement. Send
+// document_request once a day while requested documents are missing, with the last day given to send them in
+// DocumentRequestDueOn or, for documents asked for a second time, the date of the second request in
+// SecondDocumentRequestOn (both 2006-01-02), and stop once Aurora answers with a review. For the operations officer's
+// reviews of whether the merchant's payments fit its business, its collections fit its website's prices, and its actual
+// beneficial owner fits the trade registry, send transaction_activity_review (TransactionActivityReview),
+// website_price_review (WebsitePriceReview) or beneficial_owner_review (BeneficialOwnerReview), each clear, suspected
+// or confirmed. Send pos_location when a physical POS terminal (Common.DeviceID) is found at another place than the day
+// before, except for a terminal declared mobile; pos_closure_request once for each request of the bank to close the
+// merchant's POS; and settlement_iban when the merchant's settlement IBAN changes outside its panel, so that one change
+// is not sent as panel_settlement_iban too. Send website_domain once when the merchant gets a new website, with the date
+// its domain was registered in AccountOpening.DomainRegisteredOn (2006-01-02). With any of them, AccountOpening.FounderLiquidatedCompanies can carry the
+// research on the merchant's shareholders. Every one of these needs the merchant in Common.MerchantID.
 type AccountChange struct {
-	ChangeType               string `json:"change_type,omitempty"`
-	ComplaintCategory        string `json:"complaint_category,omitempty"`
-	PreviousValueHash        string `json:"previous_value_hash,omitempty"`
-	ProhibitedProductReview  string `json:"prohibited_product_review,omitempty"`
-	SanctionsScreeningStatus string `json:"sanctions_screening_status,omitempty"`
-	TimeSinceLastChange      string `json:"time_since_last_change,omitempty"`
-	VerificationMethod       string `json:"verification_method,omitempty"`
+	ActivityChangeReview      string `json:"activity_change_review,omitempty"`
+	BeneficialOwnerReview     string `json:"beneficial_owner_review,omitempty"`
+	ChangeType                string `json:"change_type,omitempty"`
+	ComplaintCategory         string `json:"complaint_category,omitempty"`
+	ContactAttemptResult      string `json:"contact_attempt_result,omitempty"`
+	DocumentRequestDueOn      string `json:"document_request_due_on,omitempty"`
+	DomainOwnershipReview     string `json:"domain_ownership_review,omitempty"`
+	InsolvencyReview          string `json:"insolvency_review,omitempty"`
+	PreviousValueHash         string `json:"previous_value_hash,omitempty"`
+	ProhibitedProductReview   string `json:"prohibited_product_review,omitempty"`
+	SanctionsScreeningStatus  string `json:"sanctions_screening_status,omitempty"`
+	SecondDocumentRequestOn   string `json:"second_document_request_on,omitempty"`
+	SiteContentReview         string `json:"site_content_review,omitempty"`
+	SubMerchantReview         string `json:"sub_merchant_review,omitempty"`
+	TimeSinceLastChange       string `json:"time_since_last_change,omitempty"`
+	TransactionActivityReview string `json:"transaction_activity_review,omitempty"`
+	VerificationMethod        string `json:"verification_method,omitempty"`
+	WebsitePriceReview        string `json:"website_price_review,omitempty"`
 }
 
 // AccountLogin holds login event data.
@@ -242,6 +304,13 @@ type AccountLogin struct {
 // website and commercial infrastructure checklist
 // (WebsiteChecklistFindings: codes of the deficient items, from the sender's own checks of the SSL certificate,
 // domain age and site access and the operations officer's review, comma separated).
+// It counts the other merchants whose account openings name one of the applicant's shareholders
+// (ShareholderIdentityNumbers: the TCKN, or passport number for a foreigner, of each natural person, unmasked, comma
+// separated) or signatories, told apart by tax number, companies in RelatedTaxNumbers included; and the shareholders'
+// past companies the trade registry research found founded with the minimum capital and liquidated within a short time
+// (FounderLiquidatedCompanies: trade registry numbers, comma separated). It works out the age of the website's domain
+// from the date it was registered in the domain's WHOIS or RDAP record (DomainRegisteredOn: 2006-01-02, the latest one
+// when there are several websites); leave it empty when the date is not known.
 type AccountOpening struct {
 	AdverseMediaScreeningStatus     string `json:"adverse_media_screening_status,omitempty"`
 	ApplicantIdentityNumber         string `json:"applicant_identity_number,omitempty"`
@@ -250,7 +319,9 @@ type AccountOpening struct {
 	BusinessAddress                 string `json:"business_address,omitempty"`
 	CardCashOutReview               string `json:"card_cash_out_review,omitempty"`
 	DocumentType                    string `json:"document_type,omitempty"`
+	DomainRegisteredOn              string `json:"domain_registered_on,omitempty"`
 	DomainVerificationStatus        string `json:"domain_verification_status,omitempty"`
+	FounderLiquidatedCompanies      string `json:"founder_liquidated_companies,omitempty"`
 	IdentityApplicationBirthDate    string `json:"identity_application_birth_date,omitempty"`
 	IdentityApplicationFirstName    string `json:"identity_application_first_name,omitempty"`
 	IdentityApplicationLastName     string `json:"identity_application_last_name,omitempty"`
@@ -271,6 +342,7 @@ type AccountOpening struct {
 	SettlementIBAN                  string `json:"settlement_iban,omitempty"`
 	SettlementMerchantTaxNumbers    string `json:"settlement_merchant_tax_numbers,omitempty"`
 	SettlementMerchantTitle         string `json:"settlement_merchant_title,omitempty"`
+	ShareholderIdentityNumbers      string `json:"shareholder_identity_numbers,omitempty"`
 	ShellChecklistFindings          string `json:"shell_checklist_findings,omitempty"`
 	SiteImpersonationReview         string `json:"site_impersonation_review,omitempty"`
 	TaxCertificateNumber            string `json:"tax_certificate_number,omitempty"`
@@ -364,10 +436,14 @@ type P2P struct {
 	RecipientAccountAge string `json:"recipient_account_age,omitempty"`
 }
 
-// Refund holds refund transaction data.
+// Refund holds refund transaction data. OriginalAmount is what the customer paid in the original transaction, in the
+// currency of the refund and with every charge the refund amount can include. DaysSincePurchase is a number and may
+// have decimals. RefundKind tells a cancelled sale from a refunded one: RefundKindCancellation or RefundKindRefund.
 type Refund struct {
 	DaysSincePurchase     string `json:"days_since_purchase,omitempty"`
+	OriginalAmount        string `json:"original_amount,omitempty"`
 	OriginalTransactionID string `json:"original_transaction_id,omitempty"`
+	RefundKind            string `json:"refund_kind,omitempty"`
 	RefundMethod          string `json:"refund_method,omitempty"`
 	RefundReason          string `json:"refund_reason,omitempty"`
 }
