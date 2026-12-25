@@ -31,6 +31,27 @@ const (
 	WithdrawalMethodMoneyTransferCollection = "money_transfer_collection"
 )
 
+// Values for Card.NonThreeDPermission, Card.AdditionalAuthorization and Card.MultipleCapture.
+const (
+	PermissionAllowed    = "allowed"
+	PermissionNotAllowed = "not_allowed"
+)
+
+// Values for Card.AuthorizationStatus.
+const (
+	AuthorizationStatusOpen      = "open"
+	AuthorizationStatusCaptured  = "captured" // at least one earlier capture succeeded
+	AuthorizationStatusExpired   = "expired"
+	AuthorizationStatusCancelled = "cancelled"
+	AuthorizationStatusFailed    = "failed"
+)
+
+// Values for Refund.RefundKind.
+const (
+	RefundKindCancellation = "cancellation"
+	RefundKindRefund       = "refund"
+)
+
 // Values for Transaction.CustomerAccountType.
 const (
 	CustomerAccountTypeIndividual   = "individual"
